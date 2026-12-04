@@ -14,10 +14,10 @@
   - **Bastion-server** in een publiek subnet (beheerde SSH-/jump-toegang en optioneel reverse proxy/entry point)
   - **App- & Data-server** in een privaat/afgeschermd subnet met Docker Compose (Safegate-applicatiecontainer, databasecontainer en monitoring)
 - **Infrastructure as Code (Cloud):** Terraform (voor het aanmaken van VPC/subnets, Security Groups en EC2-instances)
-- **Provisioning & Configuratie (Server):** Ansible (voor het inrichten van de servers, Docker, reverse proxy/HTTPS, containers en back-ups)
+- **Provisioning & Configuratie (Server):** Ansible (voor het inrichten van de servers, Docker, Nginx/HTTPS, containers en back-ups)
 - **Containerisatie:** Docker & Docker Compose
-- **Applicatie:** Lichtgewicht webapplicatie & API (`/register`, `/health`) met gehashte referentielijst
-- **Netwerk & Beveiliging:** Reverse proxy met HTTPS/TLS, strikte Security Groups / firewallregels, SSH via bastion, hashing + geheime pepper voor identificatienummers
+- **Applicatie:** PHP met Laravel; beoogde webapplicatie & API (`/register`, `/health`) met een beveiligd afgeleide referentielijst
+- **Netwerk & Beveiliging:** Nginx als reverse proxy met HTTPS/TLS, strikte Security Groups / firewallregels, SSH via bastion en HMAC met geheime sleutel voor identificatienummers
 - **Monitoring & Back-ups:** Uptime- en resourcemonitoring (CPU, RAM, disk, container-/servicestatus) en geautomatiseerde back-ups
 
 ---
@@ -35,14 +35,14 @@ We werken niet met vaste, afgeschermde rollen: iedereen pakt taken op vanaf het 
 - Niemand pusht rechtstreeks naar `main`; elke wijziging gebeurt op een eigen branch en wordt via een **Pull Request (PR)** samengevoegd.
 - Gevoelige bestanden zoals `.tfvars`, `terraform.tfstate`, SSH-keys en secrets/credentials worden niet in Git gezet (via `.gitignore`).
 - **Reviews in team:**
-  - **Alle wijzigingen**, inclusief applicatiecode, worden vóór het mergen via een pull request door minstens één andere student nagekeken (werking, beveiliging, documentatie en afwezigheid van hardcoded credentials).
+  - **Alle wijzigingen** worden vóór het mergen via een pull request door minstens één andere student nagekeken. Bij de applicatie ligt de nadruk op werking, aflevering, configuratie en testresultaten; een diepgaande review van de applicatiecode is geen vereiste. Infrastructuur, beveiliging en documentatie worden inhoudelijk nagekeken.
   - De mini-applicatie onder `/app` wordt als werkende container aangeleverd zodat het hele team die eenvoudig kan testen en uitrollen.
 
 ---
 
 ## 4. Mappenstructuur van de Repository
 ```text
-├── app/            # Broncode van de registratiemodule en Dockerfile
+├── app/            # Laravel-basis en toekomstige registratiemodule
 ├── terraform/      # IaC-configuratie voor VPC, subnets, security groups en EC2-servers
 ├── ansible/        # Playbooks en roles voor bastion, Docker-host en applicatie-uitrol
 ├── monitoring/     # Configuratie voor uptime-, container- en systeemmonitoring
@@ -51,4 +51,4 @@ We werken niet met vaste, afgeschermde rollen: iedereen pakt taken op vanaf het 
 └── README.md       # Projectoverzicht en plan van aanpak
 ```
 
-De mappen bevatten voorlopig documentatie en aandachtspunten; de applicatie en infrastructuur moeten nog worden geïmplementeerd. Begin bij het [plan van aanpak](docs/plan-van-aanpak.md), [de architectuur](docs/architectuur.md) en het [testplan](docs/testplan.md). Voor samenwerken met AI-assistenten staan de projectinstructies in [AGENTS.md](AGENTS.md) en een praktische uitleg in [AI gebruiken](docs/ai-gebruik.md).
+De Laravel-demo met fictieve toegangscontrole staat in `app/`. Een lokale Docker Compose-opzet met Nginx, PHP-FPM en MySQL is beschreven in de [app-handleiding](app/README.md); de AWS-infrastructuur moet nog worden geïmplementeerd. Begin bij het [plan van aanpak](docs/plan-van-aanpak.md), [de architectuur](docs/architectuur.md) en het [testplan](docs/testplan.md). Voor samenwerken met AI-assistenten staan de projectinstructies in [AGENTS.md](AGENTS.md) en een praktische uitleg in [AI gebruiken](docs/ai-gebruik.md).

@@ -1,0 +1,49 @@
+services:
+  app:
+    build:
+      context: ./app
+    env_file:
+      - .env.docker
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - application
+
+  nginx:
+    image: nginx:1.27-alpine
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./app/public:/var/www/html/public:ro
+    depends_on:
+      app:
+        condition: service_started
+        restart: true
+    networks:
+      - application
+
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:?Vul DB_DATABASE in .env.docker in}
+      MYSQL_USER: ${DB_USERNAME:?Vul DB_USERNAME in .env.docker in}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Vul DB_PASSWORD in .env.docker in}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Vul MYSQL_ROOT_PASSWORD in .env.docker in}
+    volumes:
+      - database:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    networks:
+      - application
+
+volumes:
+  database:
+
+networks:
+  application:
