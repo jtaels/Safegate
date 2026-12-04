@@ -1,0 +1,34 @@
+# Gevoelige configuratie en sleutels
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+!*.example.tfvars
+crash.log
+crash.*.log
+
+# Ansible: lokale inventaris en secrets
+ansible/inventory/local*
+ansible/vault-password*
+
+# Lokale data en uitvoer
+__pycache__/
+*.py[cod]
+.venv/
+node_modules/
+coverage/
+*.log
+.DS_Store
+.idea/
+.vscode/
