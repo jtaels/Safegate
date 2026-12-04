@@ -2,11 +2,11 @@
 
 ## Wat bouwen we?
 
-Safegate is een fictieve, lichtgewicht toegangscontrolemodule voor een gemeentelijk recyclagepark. Een bezoeker vult een fictief identificatienummer in; de applicatie controleert of de bezoeker op een referentielijst staat en toont een toegangsbeslissing. We gebruiken uitsluitend fictieve gegevens.
+Safegate is een fictieve, lichtgewicht toegangs- en bezoekregistratie voor een gemeentelijk recyclagepark. Een bezoeker vult een fictief identificatienummer in; de applicatie controleert of de bezoeker op een referentielijst staat. Na toelating kiest de bezoeker één afvalsoort en een geschat gewicht op een touchscreenvriendelijk scherm. Er zijn geen betalingen. We gebruiken uitsluitend fictieve gegevens.
 
-We bouwen een webapplicatie met een `/register`- en een `/health`-route en verpakken die met Docker. De beoogde omgeving draait in het AWS Academy Learner Lab op twee EC2-servers: een bastion-server in een publiek subnet en een app- en dataserver in een afgeschermd subnet. Terraform beschrijft de cloudinfrastructuur; Ansible richt de servers en applicatie in. We voorzien HTTPS, beperkte netwerktoegang, monitoring en back-ups met een geteste herstelprocedure.
+We bouwen een webapplicatie met een `/register`- en een `/health`-route en verpakken die met Docker. De beoogde omgeving draait in het AWS Academy Learner Lab op twee EC2-servers: een bastion-server in een publiek subnet en een app- en dataserver in een afgeschermd subnet. Terraform beschrijft de cloudinfrastructuur; Ansible richt de servers en applicatie in. Nginx wordt de reverse proxy. We voorzien HTTPS, beperkte netwerktoegang, monitoring en back-ups met een geteste herstelprocedure.
 
-De precieze applicatiestack, netwerkroute, monitoringtool en andere open keuzes staan in [architectuur.md](architectuur.md). Het doel is een werkende demonstratie, geen productiesysteem met echte persoonsgegevens.
+De applicatiebasis gebruikt PHP en Laravel. De database voor de uitrol, netwerkroute, monitoringtool en andere open keuzes staan in [architectuur.md](architectuur.md). Het doel is een werkende demonstratie, geen productiesysteem met echte persoonsgegevens.
 
 ## Hoe werken we samen?
 
@@ -19,7 +19,7 @@ Voor ingewikkelde of nauw samenhangende onderdelen, zoals netwerkbeveiliging, de
 1. Maak voor een taak een eigen branch vanaf een bijgewerkte `main`.
 2. Werk de taak uit, controleer de wijzigingen en voer passende tests uit. Commit op de eigen branch en push die branch naar GitHub.
 3. Open een pull request naar `main`. Beschrijf wat is veranderd, hoe het is getest en welke aandachtspunten nog openstaan.
-4. Minstens één andere student bekijkt de wijziging op werking, leesbaarheid, beveiliging en documentatie. Die student controleert ook dat er geen secrets of echte persoonsgegevens zijn toegevoegd.
+4. Minstens één andere student bekijkt de pull request. Voor de applicatie ligt de nadruk op de werking, aflevering, configuratie en testresultaten; diepgaande review van de applicatiecode is geen vereiste. Voor infrastructuur en documentatie controleert de reviewer de inhoud, werking en beveiliging. Controleer ook dat er geen secrets of echte persoonsgegevens zijn toegevoegd.
 5. Verwerk feedback en laat de reviewer de aangepaste wijzigingen opnieuw bekijken wanneer nodig. Pas na goedkeuring en geslaagde relevante controles wordt de pull request naar `main` gemerged.
 
 Niemand pusht rechtstreeks naar `main`. Bij pair programming blijft een review door een andere student vereist; spreek af wie de pull request indient en wie reviewt. Configureer indien mogelijk GitHub branch protection of een ruleset om pull requests en minimaal één goedkeuring af te dwingen; controleer of dit voor de repository beschikbaar is.

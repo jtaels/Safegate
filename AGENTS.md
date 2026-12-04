@@ -11,7 +11,7 @@ Safegate is een studentenproject voor een fictieve toegangscontrole bij recyclag
 - Kies pas een programmeertaal, framework, database of monitoringtool wanneer de opdracht of projectafspraken daarvoor voldoende richting geven. Licht een noodzakelijke aanname toe.
 - Werk documentatie en voorbeelden bij wanneer gedrag, configuratie of installatie verandert. Beschrijf alleen commando's en functies die daadwerkelijk bestaan.
 - Voer controles uit die passen bij de wijziging en vermeld wat wel en niet is getest. Voeg zinvolle tests toe voor nieuw gedrag of risico's.
-- Volg de branch- en reviewafspraken in `docs/werkwijze.md` en `docs/plan-van-aanpak.md`; commit, push of deploy niet op eigen initiatief. Push nooit rechtstreeks naar `main`, ook niet als de gebruiker vraagt om te pushen. Gebruik een eigen branch en een pull request; een andere student moet de wijziging op GitHub goedkeuren vóór de merge. Een push van de branch is nodig om de review mogelijk te maken.
+- Volg de branch- en reviewafspraken in `docs/werkwijze.md` en `docs/plan-van-aanpak.md`; commit, push of deploy niet op eigen initiatief. Push nooit rechtstreeks naar `main`, ook niet als de gebruiker vraagt om te pushen. Gebruik een eigen branch en een pull request; een andere student moet de wijziging op GitHub goedkeuren vóór de merge. Voor applicatiewijzigingen richt de review zich op werking, aflevering, configuratie en testresultaten; diepgaande codereview is geen vereiste. Een push van de branch is nodig om de review mogelijk te maken.
 
 ## Beveiliging en privacy
 
