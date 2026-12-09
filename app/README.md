@@ -79,7 +79,7 @@ docker compose --env-file .env.docker exec app php artisan test --do-not-cache-r
 docker compose --env-file .env.docker down
 ```
 
-De tests gebruiken een aparte SQLite-database in geheugen. `down` stopt en verwijdert de containers en het netwerk, maar bewaart het databasevolume. PHP-code wordt bij het bouwen in de app-image gekopieerd: voer na wijzigingen opnieuw `docker compose --env-file .env.docker up -d --build` uit. Deze configuratie is uitsluitend voor lokale ontwikkeling: Nginx luistert alleen op localhost en biedt nog geen HTTPS; secrets, deployment, monitoring en back-ups voor AWS moeten nog worden uitgewerkt.
+De tests gebruiken een aparte SQLite-database in geheugen. `down` stopt en verwijdert de containers en het netwerk, maar bewaart het databasevolume. PHP-code wordt bij het bouwen in de app-image gekopieerd: voer na wijzigingen opnieuw `docker compose --env-file .env.docker up -d --build` uit. Deze configuratie is uitsluitend voor lokale ontwikkeling: Nginx luistert alleen op localhost en biedt nog geen HTTPS. De gekozen maar nog niet geïmplementeerde AWS-route met een tweede Nginx en TLS staat in [de architectuur](../docs/architectuur.md); secrets, deployment, monitoring en back-ups voor AWS moeten nog worden uitgewerkt.
 
 ## Beoogde werking
 

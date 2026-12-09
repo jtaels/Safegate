@@ -11,7 +11,7 @@
 
 ## 2. Technische Stack & Infrastructuur
 - **Cloud & Architectuur:** AWS Academy Learner Lab met 2 EC2-instances:
-  - **Bastion-server** in een publiek subnet (beheerde SSH-/jump-toegang en optioneel reverse proxy/entry point)
+  - **Bastion-server** in een publiek subnet (beheerde SSH-/jump-toegang en Nginx reverse proxy/entry point)
   - **App- & Data-server** in een privaat/afgeschermd subnet met Docker Compose (Safegate-applicatiecontainer, databasecontainer en monitoring)
 - **Infrastructure as Code (Cloud):** Terraform (voor het aanmaken van VPC/subnets, Security Groups en EC2-instances)
 - **Provisioning & Configuratie (Server):** Ansible (voor het inrichten van de servers, Docker, Nginx/HTTPS, containers en back-ups)

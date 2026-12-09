@@ -6,7 +6,7 @@ Safegate is een fictieve, lichtgewicht toegangs- en bezoekregistratie voor een g
 
 We bouwen een webapplicatie met een `/register`- en een `/health`-route en verpakken die met Docker. De beoogde omgeving draait in het AWS Academy Learner Lab op twee EC2-servers: een bastion-server in een publiek subnet en een app- en dataserver in een afgeschermd subnet. Terraform beschrijft de cloudinfrastructuur; Ansible richt de servers en applicatie in. Nginx wordt de reverse proxy. We voorzien HTTPS, beperkte netwerktoegang, monitoring en back-ups met een geteste herstelprocedure.
 
-De applicatiebasis gebruikt PHP en Laravel. De database voor de uitrol, netwerkroute, monitoringtool en andere open keuzes staan in [architectuur.md](architectuur.md). Het doel is een werkende demonstratie, geen productiesysteem met echte persoonsgegevens.
+De applicatiebasis gebruikt PHP en Laravel. De gekozen netwerkroute en TLS-aanpak, de nog te kiezen database voor de uitrol, monitoringtool en andere open keuzes staan in [architectuur.md](architectuur.md). Het doel is een werkende demonstratie, geen productiesysteem met echte persoonsgegevens.
 
 ## Hoe werken we samen?
 

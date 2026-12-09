@@ -3,22 +3,49 @@
 ## Beoogde opzet
 
 ```text
-Bezoeker
-   |
-   | HTTPS (publiek toegangspunt nog te bepalen)
-   v
-Nginx (reverse proxy)  --->  Safegate-applicatie  --->  Referentielijst / database
-                           |
-                           +-- /health en monitoring
+Bezoeker -- HTTPS :443 --> Bastion: Nginx reverse proxy
+                               |
+                               | HTTP :8080 via privénetwerk
+                               v
+                         Appserver: Nginx -- FastCGI --> PHP-FPM --> database
 
-Beheerder  -- SSH -->  Bastion  -- SSH -->  App- en dataserver
+Beheerder -- SSH :22 --> Bastion -- SSH :22 --> Appserver
 ```
 
-De beoogde infrastructuur bestaat uit een publiek subnet met een bastion-server en een afgeschermd subnet met de app- en dataserver. Docker Compose draait de applicatie en database op de appserver. Nginx wordt de reverse proxy; de exacte plaats, de netwerkpaden en de configuratie moeten nog worden uitgewerkt.
+De beoogde infrastructuur bestaat uit een publiek subnet met een bastion-server en een afgeschermd subnet met de app- en dataserver. Docker Compose draait de applicatie en database op de appserver. Dit is een ontwerp; de AWS-infrastructuur en de onderstaande proxy- en TLS-configuratie zijn nog niet geïmplementeerd.
+
+## Netwerkpad en TLS-keuze
+
+De bastion krijgt naast zijn beheerfunctie een Nginx-reverse-proxy in een Docker-container. Een DNS-naam verwijst naar het publieke IPv4-adres van de bastion. Het publieke subnet heeft een route naar een internetgateway; de appserver heeft uitsluitend een privéadres en wordt via de lokale VPC-route bereikt. Nginx beëindigt TLS en stuurt aanvragen, inclusief `/health`, door naar de Nginx-webserver op de appserver. Die bestaande webserver bedient statische bestanden en geeft PHP-aanvragen via FastCGI door aan PHP-FPM; hij is dus geen HTTP-reverse-proxy naar de PHP-container. De applicatie gebruikt de database via het interne Docker-netwerk. IPv6 is voor dit ontwerp niet voorzien: publiceer geen AAAA-record en schakel geen publieke IPv6-route in zonder overeenkomstige toegangsregels en tests.
+
+Voor de demonstratie kiezen we een publiek vertrouwd certificaat van Let's Encrypt, mits een geschikte domeinnaam, bereikbare DNS en de labomgeving beschikbaar zijn. Het team kiest een domein waarvan het de DNS beheert en laat een A-record naar het publieke bastionadres verwijzen; controleer het record opnieuw wanneer dat adres verandert. Nginx luistert publiek op TCP 443. TCP 80 dient voor de [HTTP-01-certificaatcontrole](https://letsencrypt.org/docs/challenge-types/) en stuurt overig HTTP-verkeer door naar HTTPS. Een ACME-client op de bastion moet challengebestanden en certificaten via afgeschermde volumes met Nginx delen; de precieze client en inrichting zijn nog te kiezen. Plan automatische vernieuwing, controleer de configuratie en herlaad Nginx na succesvolle vernieuwing; bewaak certificaatverval en mislukte vernieuwingen. Certificaten en privésleutels blijven buiten Git en de privésleutel is alleen toegankelijk voor bevoegde beheerders en de benodigde dienst. Sta TLS 1.2 en 1.3 toe en schakel oudere protocollen uit; controleer de uiteindelijke instellingen bij implementatie.
+
+Voor deze labdemo kiezen we HTTP tussen de bastion en appserver op TCP 8080 over het private VPC-netwerk. Dit versleutelt die verbinding niet: netwerkafscherming vervangt geen transportversleuteling. Gebruik uitsluitend fictieve gegevens; voor echte persoonsgegevens is TLS ook op dit traject en een herbeoordeling van het ontwerp nodig. De appserver krijgt geen publiek IP-adres en de database en PHP-FPM krijgen geen publieke poorten.
+
+Beoogde toegangsregels, telkens met antwoordverkeer volgens de stateful security groups:
+
+| Doel | Bron | Toegestaan |
+| --- | --- | --- |
+| Bastion | Internet | TCP 80 en 443 voor HTTP-01, redirect en HTTPS |
+| Bastion | Publieke IP-adressen van teamleden, afzonderlijk als IPv4 /32 | TCP 22 voor SSH; pas de lijst aan bij een gewijzigd adres |
+| Appserver | Security group van de bastion | TCP 22 voor beheer en TCP 8080 voor de proxy |
+| Database en PHP-FPM | Benodigde containers op de appserver | Alleen intern Docker-verkeer; geen hostpoort publiceren |
+
+Gebruik aparte security groups voor bastion en appserver, zonder andere ruimere gekoppelde groepen. Uitgaand mag de bastion TCP 22 en 8080 naar de appservergroep starten en TCP 443 naar internet voor ACME, installatie en updates; TCP 80 uitgaand is alleen nodig als gekozen pakketbronnen dat vereisen. De appserver heeft voor het hieronder voorgestelde offline pad geen uitgaande internetregel nodig. Antwoordverkeer is door de stateful security groups toegestaan; voeg geen algemene inkomende antwoordregels toe. AWS staat filtering van AmazonProvidedDNS niet toe met security groups ([AWS-documentatie](https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html)); eventuele andere DNS-resolvers vereisen expliciete UDP/TCP 53-regels. Een security group beperkt IP-adressen en poorten, geen domeinnamen. Controleer daarnaast hostfirewall, Docker-publicatie en eventuele netwerk-ACL's; ACL's zijn stateless en moeten ook antwoordverkeer toelaten.
+
+De bastion combineert publieke webtoegang en beheer: beperk de geïnstalleerde diensten en beheerrechten en houd rekening met de grotere impact bij compromittering. Gebruik persoonlijke SSH-sleutels, controleer hostsleutels en beheer de appserver via SSH ProxyJump; de private sleutel blijft op de beheercomputer en agent forwarding is niet nodig. De appserver moet zijn webpoort op een private interface publiceren, beperkt tot de bastion; de huidige Compose-binding op `127.0.0.1:8080` is daarvoor niet geschikt en mag niet zonder aangepaste netwerkregels publiek worden gemaakt.
+
+### Installatie en updates van de appserver
+
+Voorstel voor de demo: geen standaardroute naar internet vanuit het private subnet en geen NAT-gateway. Een beheerder haalt gecontroleerde installatiepakketten en containerimages via HTTPS op een beheercomputer of de bastion op, verifieert herkomst en integriteit, en draagt ze via SSH via de bastion over naar de appserver. Installeer ook afhankelijkheden en leg versies, updatefrequentie en herstelprocedure vast; dit is arbeidsintensief en vereist vooraf te bepalen bronnen en voldoende opslag. Controleer of alle benodigde packages en images zo beschikbaar zijn en hoe kwetsbaarheidsupdates tijdig worden aangeleverd. De bastion heeft wel uitgaande toegang nodig voor de eigen updates en ACME.
+
+Alternatieven als offline aflevering onpraktisch blijkt: een NAT-gateway in een publiek subnet met private default route, of een apart beheerde NAT-instance; beide laten uitgaande verbindingen toe zonder zelf ongevraagde inkomende internetverbindingen naar de appserver mogelijk te maken. Een NAT-instance vergt eigen patching, routing, IP-forwarding en beschikbaarheidsbeheer. Een gateway brengt [uur- en verwerkingskosten](https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-pricing.html) mee; bij beide kunnen instance-, publieke IPv4- en datatransferkosten gelden. VPC-endpoints kunnen specifieke AWS-diensten bereiken maar vervangen geen algemene toegang tot externe package- en imageregisters; sommige endpoints kosten geld. Vergelijk prijzen in de gekozen regio, beschikbaar budget, labrechten en toegestane diensten vóór een keuze of uitrol. Er is nog geen kostenraming of labvalidatie uitgevoerd.
+
+Bij implementatie moet Nginx de oorspronkelijke host, clientinformatie en HTTPS-status correct doorgeven. Configureer Laravel om proxyheaders uitsluitend van de vertrouwde bastion te accepteren, en controleer HTTPS-links, redirects, sessiecookies en clientadressen. Vertrouw geen willekeurige door bezoekers aangeleverde forwarded-headers. Laat toegangs- en foutlogs geen identificatienummers of secrets bevatten. De lokale Compose-configuratie gebruikt voorlopig uitsluitend HTTP op localhost en implementeert dit AWS-pad niet.
 
 ## Nog te beslissen
 
-- Publiek toegangspunt, domeinnaam, TLS-certificaten en verkeer tussen proxy en applicatie.
+- Concrete domeinnaam, publiek adres en beschikbaarheid van Let's Encrypt en automatische vernieuwing binnen het AWS Lab.
 - AWS-regio, subnetindeling, uitgaande internettoegang en toegestane beheeradressen.
 - Database voor de uitrol, beheer van de referentielijst en de betekenis van `/register`. De applicatiebasis gebruikt PHP en Laravel.
 - Veilige sleutelopslag, rotatie van de pepper en verwerking van een gewijzigde referentielijst.
