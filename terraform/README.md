@@ -1,26 +1,126 @@
 # Terraform
 
-De beoogde infrastructuur voor het AWS Academy Learner Lab omvat een netwerk, security groups en twee EC2-instances. Deze infrastructuur is nog niet als Terraform-configuratie uitgewerkt of uitgerold.
+De beoogde infrastructuur voor het AWS Academy Learner Lab omvat een netwerk, NAT-gateway, security groups en twee EC2-instances. Een eerste configuratie staat in `safegate/`; deze is nog niet in het lab uitgerold of op werking getest.
+
+## Safegate-omgeving voorbereiden
+
+De configuratie in `safegate/` maakt een eigen VPC (`10.42.0.0/16`), publiek subnet (`10.42.1.0/24`), privaat subnet (`10.42.2.0/24`), internetgateway, NAT-gateway met Elastic IP, routetabellen en twee EC2-instances. Beide subnetten liggen in één opgegeven availability zone: dit is een labopstelling zonder redundantie. De bastion krijgt `10.42.1.10` en een automatisch publiek IPv4-adres; de appserver krijgt `10.42.2.10` en geen publiek adres. Controleer vooraf op overlap met bestaande VPC's, VPN- en Docker-netwerken. De NAT-gateway en publieke adressen brengen kosten mee, ook wanneer servers gestopt zijn.
+
+De configuratie gebruikt standaard de bestaande Learner Lab-keypair `vockey` voor beide servers en schrijft geen privésleutel. Download de bijbehorende privésleutel via het Learner Lab, bewaar die veilig buiten Git en controleer dat `vockey` in de gekozen regio bestaat. Een andere bestaande keypair kan via `key_pair_name` worden opgegeven. Kies een AMI en type die de labrechten ondersteunen en onderling compatibel zijn; de AMI moet SSH en de gekozen keypair ondersteunen. De AMI en gebruikersnaam voor SSH moeten ook met de Ansible-collega worden afgestemd. De servers krijgen nog geen Docker, applicatie of proxy; dat wordt later met Ansible ingericht.
+
+### Configureren en plan beoordelen
+
+1. Start het eigen lab en stel tijdelijke credentials in zoals hieronder bij de verbindingstest. Controleer in de AWS-console het accountnummer en het resterende budget. Ieder teamlid heeft een eigen account en een eigen state.
+2. Controleer de toegestane availability zone, AMI, instance type, keypair en de actuele kosten van twee instances, twee gp3-volumes, NAT, publieke IPv4-adressen en verwacht verkeer. Een zone met dezelfde naam kan per account verschillen.
+3. Maak vanuit de repository een lokaal variabelenbestand en open het:
+
+   ```sh
+   cd terraform/safegate
+   cp terraform.example.tfvars local.tfvars
+   nano local.tfvars
+   ```
+
+   Vervang alle placeholders door je eigen waarden. Vul `aws_account_id` met de 12 cijfers uit je labaccount; de provider weigert een andere account. Zet je publieke beheeradressen afzonderlijk als IPv4 `/32` in `admin_ipv4_cidrs`; de voorbeeldadressen werken niet. `local.tfvars` staat in `.gitignore` en mag geen credentials bevatten. De volumes zijn standaard 20 GiB; ze moeten minstens zo groot zijn als de rootschijf van de gekozen AMI.
+
+   **Waar vind je de waarden?**
+
+   - `aws_account_id`: vind het 12-cijferige accountnummer in de AWS-console van je eigen Learner Lab.
+   - `ami_id` en `instance_type`: open in de gekozen regio **EC2 → Launch instance** om beschikbare images en types te bekijken. Je hoeft daar geen instance te starten: Terraform maakt de twee servers later aan. Kies een AMI en type die het lab toestaat en die bij elkaar passen. `t3.micro` is een mogelijke kandidaat, maar is nog niet voor deze opstelling in het lab gecontroleerd. Stem de AMI en SSH-gebruikersnaam af met de Ansible-collega.
+   - `admin_ipv4_cidrs`: dit zijn de **publieke IPv4-adressen van de internetverbindingen waarmee je via SSH de bastion beheert**, niet het adres van een EC2-instance. Zoek bijvoorbeeld vanaf thuis in je browser naar “wat is mijn IP” en neem het IPv4-adres over, met `/32` erachter. Doe hetzelfde op school als je ook van daaruit toegang nodig hebt. Je kunt later een adres toevoegen; begin gerust met alleen je eigen adres.
+
+   Bijvoorbeeld, met twee fictieve adressen:
+
+   ```hcl
+   admin_ipv4_cidrs = ["198.51.100.25/32", "203.0.113.10/32"]
+   ```
+
+   Vervang deze adressen door je eigen publieke adressen. Gebruik geen privé-adres zoals `192.168.x.x`. Een publiek adres kan veranderen; pas dan `local.tfvars` aan en beoordeel een nieuw Terraform-plan. De wijziging wordt pas actief nadat ze is toegepast. Deel je credentials en accountnummer niet via chat of Git.
+4. Initialiseer en controleer de configuratie, en maak een plan:
+
+   ```sh
+   terraform init
+   terraform fmt -check
+   terraform validate
+   AWS_PROFILE=safegate-lab terraform plan -var-file=local.tfvars
+   ```
+ 
+   Beoordeel de account, regio, resources, netwerkregels en kosten. Deze configuratie is nog niet in het lab getest; een geslaagd plan garandeert geen permissies voor het aanmaken. Sla planbestanden en state niet op in Git en deel geen ongefilterde uitvoer. Terraform gebruikt standaard lokale state: bewaar die veilig buiten de tijdelijke omgeving en maak een veilige back-up. Gebruik nooit dezelfde state voor verschillende accounts. Een gedeelde backend en toegangsprocedure zijn nog niet gekozen.
+
+### Uitrol en gecontroleerde afbraak
+
+Na een beoordeeld plan en expliciete opdracht voor de kosten en AWS-wijzigingen kan de uitvoerder `AWS_PROFILE=safegate-lab terraform apply -var-file=local.tfvars` gebruiken en het plan bevestigen. Controleer daarna de infrastructuur en de beveiliging. De gevoelige outputs kunnen lokaal afzonderlijk worden opgevraagd met `terraform output -raw bastion_public_ip`, `terraform output -raw bastion_private_ip` en `terraform output -raw app_private_ip`; behandel ze als interne informatie. Het publieke IP-adres en SSH-hostsleutels kunnen bij heropbouw veranderen. Controleer nieuwe hostsleutels via een vertrouwd kanaal voordat je verbinding maakt.
+
+Voor afbraak moet de uitvoerder eerst bevestigen welke account en state actief zijn, bepalen welke fictieve data en sleutels bewaard moeten worden en `AWS_PROFILE=safegate-lab terraform plan -destroy -var-file=local.tfvars` beoordelen. Na een expliciete opdracht kan `AWS_PROFILE=safegate-lab terraform destroy -var-file=local.tfvars` worden uitgevoerd en bevestigd. Dit verwijdert de door deze state beheerde infrastructuur en de rootschijven met hun data. Controleer daarna in AWS ook of NAT-gateway, Elastic IP, instances en opslag daadwerkelijk weg zijn en of andere betaalde resources achterblijven; verwijder geen ongerelateerde resources. Bewaar de state veilig. De cyclus is nog niet in het lab getest en er is nog geen automatische herconfiguratie of restore.
 
 ## Alleen-lezen labtest
 
-De configuratie in `lab-test/` controleert of Terraform met tijdelijke labcredentials de accountidentiteit en zichtbare VPC's in een opgegeven regio kan opvragen. Ze maakt geen AWS-resources of IAM-users aan. Een succesvolle test bewijst alleen dat deze leesacties werken, niet dat infrastructuur aanmaken is toegestaan. De test is nog niet met het Learner Lab uitgevoerd.
+De configuratie in `lab-test/` controleert of Terraform met tijdelijke labcredentials de accountidentiteit en zichtbare VPC's in een opgegeven regio kan opvragen. Ze maakt geen AWS-resources of IAM-users aan. Een succesvolle test bewijst alleen dat deze leesacties werken, niet dat infrastructuur aanmaken is toegestaan. De eerste test in het Learner Lab is geslaagd; zie de [onderzoeksnotitie](../docs/terraform-learner-lab.md#resultaat-verbindingstest).
 
-1. Installeer Terraform en start het Learner Lab. Configureer de tijdelijke credentials, inclusief session token, lokaal buiten de repository volgens de labinstructies. Geef ze nooit door in chat of Terraform-bestanden.
-2. Controleer zelf dat de credentials naar de bedoelde labaccount verwijzen en kies een toegestane regio. De account-ID is interne informatie; deel geen ongefilterde uitvoer of state.
-3. Voer vanuit de repository uit:
+### 1. Start het lab en haal tijdelijke credentials op
+
+1. Open het [Learner Lab](https://awsacademy.instructure.com/courses/193767/modules/items/19181616), meld je aan en start het lab. Wacht tot het klaar is.
+2. Open **AWS Details → AWS CLI**. Daar staan de tijdelijke `aws_access_key_id`, `aws_secret_access_key` en `aws_session_token`. Laat dit scherm niet zien in een opname en deel deze waarden niet via chat of Git. Dit zijn andere gegevens dan de SSO-URL.
+3. Open op je eigen Linux-computer een terminal en maak de AWS-configuratiemap aan:
+
+   ```sh
+   mkdir -p ~/.aws
+   chmod 700 ~/.aws
+   nano ~/.aws/credentials
+   ```
+
+4. Voeg in de editor onderaan een eigen profiel toe. Vervang de drie aanduidingen door de overeenkomstige waarden uit **AWS CLI**. Als het profiel al bestaat, vervang dan alleen de waarden in dat profiel; laat andere profielen intact.
+
+   ```ini
+   [safegate-lab]
+   aws_access_key_id = PLAK_HIER_DE_ACCESS_KEY_ID
+   aws_secret_access_key = PLAK_HIER_DE_SECRET_ACCESS_KEY
+   aws_session_token = PLAK_HIER_DE_SESSION_TOKEN
+   ```
+
+5. Sla in nano op met **Ctrl+O**, bevestig met **Enter** en sluit af met **Ctrl+X**. Beperk vervolgens de toegang tot het bestand:
+
+   ```sh
+   chmod 600 ~/.aws/credentials
+   ```
+
+Dit bestand staat buiten de repository. De credentials verlopen: vervang alle drie de waarden wanneer het lab nieuwe gegevens geeft. AWS beschrijft het [formaat van het credentialsbestand](https://docs.aws.amazon.com/sdkref/latest/guide/file-format.html). Gebruik geen SSO-URL of wachtwoord als vervanging voor deze drie waarden.
+
+### 2. Voer de verbindingstest uit
+
+Controleer dat Terraform geïnstalleerd is met `terraform version`. Open een **nieuwe terminal**, zodat eerder ingestelde AWS-credentials uit een andere sessie niet onbedoeld voorrang krijgen. Voer uit vanuit de hoofdmap van deze repository:
 
    ```sh
    cd terraform/lab-test
    terraform init
    terraform fmt -check
    terraform validate
-   terraform plan -var='aws_region=REGIO'
+   AWS_PROFILE=safegate-lab terraform plan -var='aws_region=us-east-1'
    ```
 
-   Vervang `REGIO` lokaal door de toegestane regio. `init` downloadt de AWS-provider; `plan` leest gegevens uit AWS en kan een bestaand lokaal statebestand verversen. Bekijk het plan: er mogen geen aan te maken, te wijzigen of te verwijderen resources in staan. `apply` is voor deze test niet nodig.
+`terraform init` downloadt de AWS-provider en heeft internet nodig; `validate` controleert de configuratie lokaal. De laatste opdracht gebruikt het profiel `safegate-lab` en leest gegevens uit `us-east-1`. Een bestaande lokale state kan daarbij worden ververst. Wil je Ohio testen, vervang dan `us-east-1` door `us-east-2`.
+
+### 3. Beoordeel het resultaat
+
+Bij een geslaagde test zie je dat `data.aws_caller_identity.current` en `data.aws_vpcs.visible` zijn gelezen en verschijnt `visible_vpc_count` met het aantal zichtbare VPC's. Dat aantal kan ook `0` zijn. De account-ID wordt als gevoelige output afgeschermd. De melding over gewijzigde **outputs** is normaal; controleer dat er geen resources worden aangemaakt, gewijzigd of verwijderd. Je hoeft geen `terraform apply` uit te voeren.
+
+Een geslaagde test bewijst dat de gebruikte credentials de benodigde leesacties kunnen uitvoeren, maar niet dat dit de bedoelde account is of dat je EC2 mag aanmaken. Controleer de account afzonderlijk in de AWS-console; gebruik bij twijfel nog geen uitrol. Deel geen ongefilterde uitvoer, account-ID, state of credentials.
+
+### Problemen oplossen
+
+- **Geen geldige credentials / expired token:** controleer de drie waarden en haal bij verlopen credentials nieuwe op uit het actieve lab. Controleer dat je `AWS_PROFILE=safegate-lab` bij het `plan`-commando gebruikte.
+- **Verkeerde account of profiel:** controleer je profiel lokaal. AWS-omgevingsvariabelen met credentials kunnen voorrang hebben op het profiel; gebruik een schone terminal en controleer ook eventuele alternatieve AWS-configuratie. Zie [AWS over voorrang van instellingen](https://docs.aws.amazon.com/sdkref/latest/guide/environment-variables.html).
+- **Access denied:** controleer of het lab actief is en de gekozen regio is toegestaan. De labrol kan de gevraagde leesactie beperken.
+- **Provider downloaden mislukt:** controleer je internetverbinding en of de Terraform Registry bereikbaar is; dit zegt op zichzelf niets over de AWS-credentials.
+
+Lukt het niet, deel dan de foutmelding nadat je account-ID's, sleutels, tokens en andere gevoelige gegevens hebt verwijderd.
 
 De test gebruikt standaard lokale state. Bewaar eventuele state, planbestanden en credentials buiten Git; state en plannen kunnen gevoelige informatie bevatten. Terraform maakt een provider-lockbestand aan bij `init`: controleer en bewaar dit in Git zodra de provider is gekozen en geverifieerd. De gedeelde state voor de toekomstige infrastructuur moet nog worden gekozen; gebruik deze test niet als gedeelde backend.
+
+## Voorbereide EC2-test
+
+In `ec2-test/` staat een afzonderlijke Terraform-configuratie voor één tijdelijke EC2-instance en een eigen security group. De machine krijgt geen publiek IP-adres en de security group heeft geen inkomende of uitgaande regels. Ze is bedoeld om het aanmaken en de EC2-status te testen; SSH en installatie van de applicatie zijn hiermee niet ingericht. De versleutelde rootschijf wordt bij beëindiging verwijderd. Dit is geen implementatie van de beoogde Safegate-architectuur.
+
+De test is nog niet in het lab uitgevoerd. Kies eerst in `us-east-1` een bestaand subnet, een compatibele AMI en een instance type dat het lab toestaat. Controleer de labaccount, het beschikbare budget en de kosten van instance en opslag. Voer vervolgens `terraform init` en `terraform plan` uit vanuit `terraform/ec2-test`, met waarden voor de verplichte variabelen `aws_region`, `subnet_id`, `ami_id` en `instance_type`. Beoordeel het plan en voer pas daarna `terraform apply` uit. Bewaar de aparte state buiten Git; gebruik dezelfde state voor het latere verwijderen. Een draaiende instance en opslag kunnen kosten veroorzaken; beëindigen vereist een bewuste opdracht en verwijdert ook de rootschijf.
 
 ## Aandachtspunten
 
