@@ -1,0 +1,18 @@
+#!/bin/sh
+# Scan iedere te pushen commitgeschiedenis, ook bij een nieuwe branch of tag.
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo 'Push afgebroken: installeer Gitleaks en probeer opnieuw.' >&2
+  exit 1
+fi
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  case "$local_sha" in
+    *[!0]*) ;;
+    *) continue ;;
+  esac
+  echo "Controleer commitgeschiedenis van $local_ref op mogelijke secrets..." >&2
+  if ! gitleaks detect --source . --log-opts="$local_sha" --redact --no-banner; then
+    echo 'Push afgebroken: controleer de melding lokaal en herstel het probleem.' >&2
+    exit 1
+  fi
+done
