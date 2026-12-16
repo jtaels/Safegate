@@ -70,6 +70,94 @@ Werk per test de concrete stappen en acceptatiecriteria uit zodra de technische 
 
 **Status:** nog niet uitgevoerd. Noteer per invoer de datum, testomgeving, het werkelijke resultaat en afwijkingen zonder secrets vast te leggen.
 
+### Test 4 — Herstel van de oorspronkelijke HMAC-sleutel
+
+**Doel:** controleer dat de bestaande referentielijst opnieuw werkt na herstel van dezelfde HMAC-sleutel.
+
+**Beginsituatie:** gebruik een afzonderlijke testomgeving met uitsluitend fictieve gegevens. De applicatie en de referentielijst gebruiken dezelfde HMAC-sleutel; een beveiligde kopie van die sleutel is beschikbaar. De exacte opslag- en herstelmethode moet nog worden gekozen. Gebruik nooit de gedeelde of bestaande omgeving voor deze verstoring.
+
+**Stappen:**
+
+1. Controleer met het bekende fictieve nummer `99.99.99-001.92` dat de beginsituatie werkt.
+2. Stop de testapplicatie en maak uitsluitend in de testomgeving de gebruikte HMAC-sleutel tijdelijk onbeschikbaar volgens de gekozen opslagmethode.
+3. Start de testapplicatie opnieuw en probeer de toegangscontrole uit. Noteer of opstarten mislukt of toegang wordt geweigerd.
+4. Herstel dezelfde oorspronkelijke sleutel vanuit de beveiligde kopie en herstart de applicatie indien nodig.
+5. Probeer het bekende fictieve nummer opnieuw en noteer het resultaat en eventuele afwijkingen.
+
+**Verwacht resultaat:** zonder beschikbare sleutel wordt geen toegang verleend door gebruik van een lege of vervangende sleutel. Na herstel van dezelfde sleutel wordt het bekende nummer opnieuw herkend zonder de referentielijst opnieuw op te bouwen.
+
+**Status:** nog niet uitgevoerd. Noteer de datum, testomgeving, resultaten en eventuele afwijkingen; neem geen sleutels of andere secrets op in het testverslag. Stem de concrete verstorings- en herstelprocedure af zodra de opslagmethode vastligt.
+
+### Test 5 — Rotatie naar een nieuwe HMAC-sleutel
+
+**Doel:** controleer de overgang naar een nieuwe sleutel en een opnieuw opgebouwde referentielijst.
+
+**Beginsituatie:** werk uitsluitend in een geïsoleerde testomgeving met fictieve gegevens. Een veilig herstelpunt van de oude testdatabase en testconfiguratie, de oude sleutel en een gecontroleerde fictieve bronlijst zijn beschikbaar. De concrete rotatieprocedure is nog uit te werken.
+
+**Stappen:**
+
+1. Controleer met het bekende fictieve nummer dat de oude configuratie werkt.
+2. Maak een afzonderlijke nieuwe testsleutel en bouw een nieuwe referentielijst uit de gecontroleerde fictieve bronlijst op volgens de gekozen procedure.
+3. Schakel de testapplicatie en de referentielijst samen over naar de nieuwe sleutelversie.
+4. Test het bekende nummer en een niet-opgenomen fictief nummer. Controleer dat respectievelijk toegang wordt verleend en geweigerd.
+5. Test afzonderlijk de afgesproken terugvalprocedure bij een mislukte omschakeling en controleer de werking na herstel.
+
+**Verwacht resultaat:** na de omschakeling werken de nieuwe sleutel en referentielijst samen; een oude lijst levert met de nieuwe sleutel geen overeenkomst op. De overeengekomen terugval kan de oude testconfiguratie herstellen.
+
+**Status:** nog niet uitgevoerd. Noteer de gebruikte testomgeving, datum en resultaten zonder sleutels of secrets vast te leggen.
+
+### Test 6 — Ontbrekende of verkeerde HMAC-sleutel
+
+**Doel:** controleer dat de applicatie geen onterechte toegang verleent als de sleutel ontbreekt of niet bij de referentielijst hoort.
+
+**Beginsituatie:** werk in een geïsoleerde testomgeving met fictieve gegevens en een veilig herstelpunt. Test de ontbrekende sleutel en een afzonderlijk gegenereerde verkeerde testsleutel onafhankelijk van elkaar. Wijzig geen bestaande omgeving of echte sleutels.
+
+**Stappen:**
+
+1. Controleer eerst dat het bekende fictieve nummer met de juiste sleutel wordt herkend.
+2. Maak de sleutel in de testomgeving tijdelijk onbeschikbaar en herstart de applicatie indien nodig. Probeer het bekende nummer en noteer of de applicatie start, een fout geeft of de aanvraag weigert.
+3. Herstel de testomgeving. Configureer daarna de verkeerde testsleutel zonder de referentielijst te wijzigen. Herstart indien nodig en probeer hetzelfde nummer opnieuw.
+4. Herstel de oorspronkelijke testconfiguratie en bevestig dat het bekende nummer weer herkend wordt.
+
+**Verwacht resultaat:** in beide storingssituaties wordt geen toegang verleend voor het bekende nummer. Foutmeldingen tonen geen sleutel of technische details aan bezoekers. De oorspronkelijke configuratie werkt weer na herstel.
+
+**Status:** nog niet uitgevoerd. Een verkeerde sleutel kan zich gedragen als een onbekend nummer; leg vast wat daadwerkelijk gebeurt zonder testgeheimen te delen.
+
+### Test 7 — Bescherming van gegevens in opslag en logs
+
+**Doel:** controleer of fictieve identificatienummers en geheimen niet onbedoeld in platte tekst worden opgeslagen of gelogd.
+
+**Beginsituatie:** gebruik een geïsoleerde testomgeving met uitsluitend fictieve gegevens en bevoegde toegang tot de relevante database, applicatie-, Nginx- en databaselogs en meldingen. Leg vast welke onderdelen beschikbaar zijn; gebruik geen echte persoonsgegevens of sleutels in het testverslag.
+
+**Stappen:**
+
+1. Voer een bekende, onbekende en ongeldige fictieve invoer uit en noteer tijdstippen en testomgeving.
+2. Controleer relevante databasevelden en meldingen op de gebruikte fictieve nummers en secrets. Controleer dat de referentielijst een afgeleide waarde bevat, geen nummer in platte tekst.
+3. Inspecteer de relevante applicatie-, Nginx- en databaselogs en bezoekersfoutmeldingen op de gebruikte nummers, formulierinhoud en geheimen.
+4. Noteer per onderdeel wat is gecontroleerd en eventuele afwijkingen zonder gevoelige waarden over te nemen.
+
+**Verwacht resultaat:** de gecontroleerde onderdelen tonen geen ingevoerde identificatienummers of secrets in platte tekst. Meldingen en fouten geven geen onnodige gegevens prijs.
+
+**Status:** nog niet uitgevoerd. Deze steekproef bewijst niet dat alle mogelijke logs of foutpaden veilig zijn.
+
+### Test 8 — AWS Parameter Store en toegang vanaf de appserver
+
+**Doel:** onderzoek of de voorgestelde sleutelopslag in het Learner Lab werkt en of de appserver een testparameter met de gekozen rol kan ophalen.
+
+**Beginsituatie:** uitsluitend een afgesproken testaccount en testparameter met een willekeurige testwaarde; controleer eerst labrechten, kosten, netwerkroute en opruimafspraken. De appserver, rol en methode zijn beschikbaar. Parameter Store met SecureString en KMS is een voorstel en nog geen bevestigde implementatie.
+
+**Stappen:**
+
+1. Controleer de bedoelde account, regio en toegestane werkwijze. Maak na de daarvoor nodige opdracht een afzonderlijke testparameter van het type SecureString aan met een willekeurige testwaarde.
+2. Controleer met een bevoegde testidentiteit of de parameter met ontsleuteling kan worden opgehaald zonder de waarde in terminaluitvoer, logs of het testverslag te tonen.
+3. Controleer vanaf de daadwerkelijke appserver met de gekozen rol of dezelfde parameter bereikbaar en ontsleutelbaar is. Leg de gebruikte netwerkroute en de uitkomst vast; controleer bij fouten DNS, HTTPS, IAM- en KMS-rechten.
+4. Controleer waar mogelijk met een niet-toegestane identiteit dat toegang wordt geweigerd. Documenteer eventuele brede labrechten als beperking.
+5. Verwijder uitsluitend de afgesproken testparameter volgens de opruimafspraak en controleer dat geen ongewenste testresources achterblijven.
+
+**Verwacht resultaat:** bevoegde toegang en ontsleuteling werken vanaf de appserver; niet-toegestane toegang wordt geweigerd waar dit afzonderlijk kan worden getest. Geen testwaarde verschijnt in logs of verslag.
+
+**Status:** nog niet uitgevoerd. Een geslaagde IAM-simulatie of alleen een succesvolle netwerkverbinding bewijst deze volledige werking niet.
+
 ## Netwerkpad en TLS na uitrol
 
 Deze controles zijn gepland en nog niet uitgevoerd. Noteer de gebruikte testlocaties, datum en resultaten; gebruik alleen fictieve gegevens.
