@@ -1,0 +1,19 @@
+---
+- name: Bereid de Docker-testserver voor
+  hosts: all
+  become: true
+
+  tasks:
+    - name: Installeer Docker en Docker Compose
+      ansible.builtin.apt:
+        name:
+          - docker.io
+          - docker-compose-v2
+        state: present
+        update_cache: true
+
+    - name: Zorg dat Docker draait en automatisch start
+      ansible.builtin.service:
+        name: docker
+        state: started
+        enabled: true
