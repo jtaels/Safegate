@@ -4,13 +4,45 @@
   become: true
 
   tasks:
-    - name: Installeer Docker en Docker Compose
+    - name: Controleer ondersteund besturingssysteem
+      ansible.builtin.assert:
+        that:
+          - (ansible_facts["distribution"] == 'Ubuntu' and ansible_facts["distribution_version"] == '24.04') or (ansible_facts["distribution"] == 'Amazon' and ansible_facts["distribution_major_version"] == '2023' and ansible_facts["architecture"] == 'x86_64')
+        fail_msg: Dit playbook ondersteunt Ubuntu 24.04 en Amazon Linux 2023 op x86_64.
+
+    - name: Installeer Docker en Compose op Ubuntu
       ansible.builtin.apt:
         name:
           - docker.io
           - docker-compose-v2
         state: present
         update_cache: true
+      when: ansible_facts["distribution"] == 'Ubuntu'
+
+    - name: Installeer Docker op Amazon Linux 2023
+      ansible.builtin.dnf:
+        name: docker
+        state: present
+      when: ansible_facts["distribution"] == 'Amazon'
+
+    - name: Maak de map voor Docker CLI-plugins aan
+      ansible.builtin.file:
+        path: /usr/local/lib/docker/cli-plugins
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+      when: ansible_facts["distribution"] == 'Amazon'
+
+    - name: Installeer de vastgezette Compose-plugin op Amazon Linux
+      ansible.builtin.get_url:
+        url: https://github.com/docker/compose/releases/download/v2.40.3/docker-compose-linux-x86_64
+        dest: /usr/local/lib/docker/cli-plugins/docker-compose
+        checksum: sha256:dba9d98e1ba5bfe11d88c99b9bd32fc4a0624a30fafe68eea34d61a3e42fd372
+        owner: root
+        group: root
+        mode: '0755'
+      when: ansible_facts["distribution"] == 'Amazon'
 
     - name: Zorg dat Docker draait en automatisch start
       ansible.builtin.service:

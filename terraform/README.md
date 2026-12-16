@@ -1,6 +1,6 @@
 # Terraform
 
-De beoogde infrastructuur voor het AWS Academy Learner Lab omvat een netwerk, NAT-gateway, security groups en twee EC2-instances. De configuratie in `safegate/` is eenmaal in het lab uitgerold. SSH vanaf een beheercomputer naar de appserver via de bastion is getest. Op 16 december 2026 meldde Terraform na afbraak 16 verwijderde resources en was de state leeg. De uitvoerder heeft daarna in AWS gecontroleerd dat de omgeving leeg was. Een volledige heropbouw en applicatie-uitrol zijn nog niet getest.
+De beoogde infrastructuur voor het AWS Academy Learner Lab omvat een netwerk, NAT-gateway, security groups en twee EC2-instances. Op 16 december 2026 meldde Terraform na afbraak 16 verwijderde resources en was de state leeg; de uitvoerder controleerde daarna dat de omgeving in AWS leeg was. De infrastructuur is vervolgens opnieuw opgebouwd en SSH naar de appserver via de bastion werkt. Docker en Compose zijn met Ansible getest; de applicatie-uitrol en gegevensherstel zijn nog niet getest.
 
 ## Safegate-omgeving voorbereiden
 
@@ -91,7 +91,7 @@ Een verbinding via de bastion naar de appserver is door een teamlid getest met S
 
 Bij `Could not resolve hostname` controleer je de alias en of het bestand echt `~/.ssh/config` heet. Bij een timeout controleer je de adressen en toegestane netwerktoegang; bij `Permission denied (publickey)` controleer je de gebruikersnaam, sleutel en bestandsrechten. Als een hostsleutel onverwacht verandert, verbreek de verbinding en controleer de oorzaak via een vertrouwd kanaal.
 
-Voor afbraak moet de uitvoerder eerst bevestigen welke account en state actief zijn, bepalen welke fictieve data en sleutels bewaard moeten worden en `AWS_PROFILE=safegate-lab terraform plan -destroy -var-file=local.tfvars` beoordelen. Na een expliciete opdracht kan `AWS_PROFILE=safegate-lab terraform destroy -var-file=local.tfvars` worden uitgevoerd en bevestigd. Dit verwijdert de door deze state beheerde infrastructuur en de rootschijven met hun data. Controleer daarna in AWS ook of NAT-gateway, Elastic IP, instances en opslag daadwerkelijk weg zijn en of andere betaalde resources achterblijven; verwijder geen ongerelateerde resources. Bewaar de state veilig. Afbraak is eenmaal uitgevoerd; heropbouw na afbraak, automatische herconfiguratie en restore zijn nog niet getest.
+Voor afbraak moet de uitvoerder eerst bevestigen welke account en state actief zijn, bepalen welke fictieve data en sleutels bewaard moeten worden en `AWS_PROFILE=safegate-lab terraform plan -destroy -var-file=local.tfvars` beoordelen. Na een expliciete opdracht kan `AWS_PROFILE=safegate-lab terraform destroy -var-file=local.tfvars` worden uitgevoerd en bevestigd. Dit verwijdert de door deze state beheerde infrastructuur en de rootschijven met hun data. Controleer daarna in AWS ook of NAT-gateway, Elastic IP, instances en opslag daadwerkelijk weg zijn en of andere betaalde resources achterblijven; verwijder geen ongerelateerde resources. Bewaar de state veilig. Afbraak en heropbouw zijn eenmaal uitgevoerd; automatische herconfiguratie en restore zijn nog niet getest.
 
 ## Alleen-lezen labtest
 
