@@ -36,6 +36,22 @@ Werk per test de concrete stappen en acceptatiecriteria uit zodra de technische 
 
 **Status:** nog niet uitgevoerd. Noteer bij uitvoering de datum, testomgeving, het werkelijke resultaat en eventuele afwijkingen, zonder sleutels of andere secrets vast te leggen.
 
+### Test 2 — Onbekend fictief nummer
+
+**Doel:** controleer dat een bezoeker met een niet-opgenomen fictief nummer geen toegang krijgt.
+
+**Beginsituatie:** de Safegate-demo is bereikbaar en gebruikt de geïnitialiseerde fictieve referentielijst en bijbehorende HMAC-sleutel. Het fictieve nummer `99.99.99-002.91` is volgens de [app-handleiding](../app/README.md) het voorbeeld voor geweigerde toegang. Controleer dat dit nummer niet alsnog aan de testdataset is toegevoegd.
+
+**Stappen:**
+
+1. Open de aanmeldpagina van Safegate en kies een beschikbare terminal.
+2. Voer `99.99.99-002.91` in en verzend het formulier.
+3. Controleer de toegangsbeslissing en of het scherm voor afvalsoort en geschat gewicht niet verschijnt.
+
+**Verwacht resultaat:** de toegang wordt geweigerd en de bezoeker kan niet verder naar de registratie. Volgens de app-handleiding maakt de demo een melding zonder het ingevoerde nummer op te slaan.
+
+**Status:** nog niet uitgevoerd. Noteer bij uitvoering de datum, testomgeving, het werkelijke resultaat en eventuele afwijkingen zonder secrets vast te leggen.
+
 ## Netwerkpad en TLS na uitrol
 
 Deze controles zijn gepland en nog niet uitgevoerd. Noteer de gebruikte testlocaties, datum en resultaten; gebruik alleen fictieve gegevens.
