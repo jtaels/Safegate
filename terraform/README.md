@@ -1,6 +1,6 @@
 # Terraform
 
-De beoogde infrastructuur voor het AWS Academy Learner Lab omvat een netwerk, NAT-gateway, security groups en twee EC2-instances. Een eerste configuratie staat in `safegate/`; deze is nog niet in het lab uitgerold of op werking getest.
+De beoogde infrastructuur voor het AWS Academy Learner Lab omvat een netwerk, NAT-gateway, security groups en twee EC2-instances. De configuratie in `safegate/` is eenmaal in het lab uitgerold. SSH vanaf een beheercomputer naar de appserver via de bastion is getest. Op 16 december 2026 meldde Terraform na afbraak 16 verwijderde resources en was de state leeg. De uitvoerder heeft daarna in AWS gecontroleerd dat de omgeving leeg was. Een volledige heropbouw en applicatie-uitrol zijn nog niet getest.
 
 ## Safegate-omgeving voorbereiden
 
@@ -20,13 +20,13 @@ De configuratie gebruikt standaard de bestaande Learner Lab-keypair `vockey` voo
    nano local.tfvars
    ```
 
-   Vervang alle placeholders door je eigen waarden. Vul `aws_account_id` met de 12 cijfers uit je labaccount; de provider weigert een andere account. Zet je publieke beheeradressen afzonderlijk als IPv4 `/32` in `admin_ipv4_cidrs`; de voorbeeldadressen werken niet. `local.tfvars` staat in `.gitignore` en mag geen credentials bevatten. De volumes zijn standaard 20 GiB; ze moeten minstens zo groot zijn als de rootschijf van de gekozen AMI.
+   Vervang alle placeholders door je eigen waarden. Vul `aws_account_id` met de 12 cijfers uit je labaccount; de provider weigert een andere account. Het voorbeeld laat tijdelijk SSH vanaf alle IPv4-adressen toe; zie hieronder. `local.tfvars` staat in `.gitignore` en mag geen credentials bevatten. De volumes zijn standaard 20 GiB; ze moeten minstens zo groot zijn als de rootschijf van de gekozen AMI.
 
    **Waar vind je de waarden?**
 
    - `aws_account_id`: vind het 12-cijferige accountnummer in de AWS-console van je eigen Learner Lab.
-   - `ami_id` en `instance_type`: open in de gekozen regio **EC2 → Launch instance** om beschikbare images en types te bekijken. Je hoeft daar geen instance te starten: Terraform maakt de twee servers later aan. Kies een AMI en type die het lab toestaat en die bij elkaar passen. `t3.micro` is een mogelijke kandidaat, maar is nog niet voor deze opstelling in het lab gecontroleerd. Stem de AMI en SSH-gebruikersnaam af met de Ansible-collega.
-   - `admin_ipv4_cidrs`: dit zijn de **publieke IPv4-adressen van de internetverbindingen waarmee je via SSH de bastion beheert**, niet het adres van een EC2-instance. Zoek bijvoorbeeld vanaf thuis in je browser naar “wat is mijn IP” en neem het IPv4-adres over, met `/32` erachter. Doe hetzelfde op school als je ook van daaruit toegang nodig hebt. Je kunt later een adres toevoegen; begin gerust met alleen je eigen adres.
+   - `ami_id` en `instance_type`: open in de gekozen regio **EC2 → Launch instance** om beschikbare images en types te bekijken. Je hoeft daar geen instance te starten: Terraform maakt de twee servers later aan. Kies een AMI en type die het lab toestaat en die bij elkaar passen. De afgebroken opstelling gebruikte `t3.micro`; controleer of dit nog beschikbaar en passend is. Stem de AMI en SSH-gebruikersnaam af met de Ansible-collega.
+   - `admin_ipv4_cidrs`: het voorbeeld gebruikt tijdelijk `["0.0.0.0/0"]` zodat teamleden vanuit verschillende netwerken kunnen verbinden. Hiermee is SSH op de bastion voor het hele IPv4-internet bereikbaar: sleutelauthenticatie blijft nodig, maar iedereen kan verbindingspogingen doen. Beperk dit na de test weer tot de publieke beheeradressen als afzonderlijke `/32`-adressen. Dit zijn de adressen van de internetverbindingen van beheerders, niet die van de EC2-instances.
 
    Bijvoorbeeld, met twee fictieve adressen:
 
@@ -44,13 +44,54 @@ De configuratie gebruikt standaard de bestaande Learner Lab-keypair `vockey` voo
    AWS_PROFILE=safegate-lab terraform plan -var-file=local.tfvars
    ```
  
-   Beoordeel de account, regio, resources, netwerkregels en kosten. Deze configuratie is nog niet in het lab getest; een geslaagd plan garandeert geen permissies voor het aanmaken. Sla planbestanden en state niet op in Git en deel geen ongefilterde uitvoer. Terraform gebruikt standaard lokale state: bewaar die veilig buiten de tijdelijke omgeving en maak een veilige back-up. Gebruik nooit dezelfde state voor verschillende accounts. Een gedeelde backend en toegangsprocedure zijn nog niet gekozen.
+   Beoordeel de account, regio, resources, netwerkregels en kosten. Een geslaagd plan garandeert geen permissies voor het aanmaken, ook niet als een eerdere uitrol werkte. Sla planbestanden en state niet op in Git en deel geen ongefilterde uitvoer. Terraform gebruikt standaard lokale state: bewaar die veilig buiten de tijdelijke omgeving en maak een veilige back-up. Gebruik nooit dezelfde state voor verschillende accounts. Een gedeelde backend en toegangsprocedure zijn nog niet gekozen.
 
 ### Uitrol en gecontroleerde afbraak
 
 Na een beoordeeld plan en expliciete opdracht voor de kosten en AWS-wijzigingen kan de uitvoerder `AWS_PROFILE=safegate-lab terraform apply -var-file=local.tfvars` gebruiken en het plan bevestigen. Controleer daarna de infrastructuur en de beveiliging. De gevoelige outputs kunnen lokaal afzonderlijk worden opgevraagd met `terraform output -raw bastion_public_ip`, `terraform output -raw bastion_private_ip` en `terraform output -raw app_private_ip`; behandel ze als interne informatie. Het publieke IP-adres en SSH-hostsleutels kunnen bij heropbouw veranderen. Controleer nieuwe hostsleutels via een vertrouwd kanaal voordat je verbinding maakt.
 
-Voor afbraak moet de uitvoerder eerst bevestigen welke account en state actief zijn, bepalen welke fictieve data en sleutels bewaard moeten worden en `AWS_PROFILE=safegate-lab terraform plan -destroy -var-file=local.tfvars` beoordelen. Na een expliciete opdracht kan `AWS_PROFILE=safegate-lab terraform destroy -var-file=local.tfvars` worden uitgevoerd en bevestigd. Dit verwijdert de door deze state beheerde infrastructuur en de rootschijven met hun data. Controleer daarna in AWS ook of NAT-gateway, Elastic IP, instances en opslag daadwerkelijk weg zijn en of andere betaalde resources achterblijven; verwijder geen ongerelateerde resources. Bewaar de state veilig. De cyclus is nog niet in het lab getest en er is nog geen automatische herconfiguratie of restore.
+### Via Windows met SSH verbinden
+
+Een verbinding via de bastion naar de appserver is door een teamlid getest met SSH ProxyJump. De stappen hieronder zijn bedoeld voor Windows PowerShell; ze zijn nog niet op Windows getest. De voorbeelden gebruiken `ec2-user`, passend bij de gebruikte omgeving; bij een andere AMI kan de gebruikersnaam verschillen.
+
+**Hulp bij instellen:** vanuit de hoofdmap van deze repository kun je in PowerShell `./terraform/ssh-setup-windows.ps1` uitvoeren. Het script vraagt lokaal de adressen, gebruikersnaam en het pad naar een bestaande privésleutel, maakt zo nodig een reservekopie van je SSH-configuratie en voegt de aliassen toe. Het weigert een bestaande Safegate-alias te overschrijven en kan daarna SSH starten. Geef vooraf zelf de sleutel veilige Windows-bestandsrechten en controleer bij verbinding de hostsleutelvingerafdrukken via een vertrouwd kanaal. Het script is nog niet op Windows getest. Als Windows de uitvoering van scripts blokkeert, volg dan de handmatige stappen hieronder; verander de beveiligingsinstellingen niet zomaar.
+
+1. Controleer in PowerShell met `ssh -V` of de OpenSSH-client beschikbaar is. Installeer zo nodig de optionele Windows-functie **OpenSSH Client** via Instellingen. Zorg dat je publieke internetadres voor SSH op de bastion is toegestaan en dat je via een veilig kanaal het huidige publieke bastionadres, het private appserveradres en de hostsleutelvingerafdrukken ontvangt.
+2. Bewaar de voor beide servers toegestane privésleutel veilig op je eigen computer, bijvoorbeeld als `C:\Users\JE_GEBRUIKER\.ssh\safegate.pem`. Vraag de beheerder hoe je toegang krijgt; deel de privésleutel niet via chat en zet hem nooit in Git. Beperk de Windows-bestandsrechten zodat alleen jouw account de sleutel kan lezen. Gebruik indien mogelijk persoonlijke sleutels; bespreek de inrichting daarvan met het team.
+3. Maak zo nodig de map en open het configuratiebestand in Kladblok:
+
+   ```powershell
+   New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.ssh"
+   notepad "$env:USERPROFILE\.ssh\config"
+   ```
+
+   Maak het bestand aan als Kladblok daarom vraagt. Voeg onderstaande configuratie toe en vervang de placeholders door de actuele adressen en je Windows-gebruikersnaam. Laat bestaande configuratie staan; kies andere aliasnamen als deze al in gebruik zijn. De appserver heeft volgens de Terraform-configuratie standaard `10.42.2.10`, maar controleer het werkelijke adres.
+
+   ```sshconfig
+   Host safegate-bastion
+       HostName BASTION_PUBLIEK_IP
+       User ec2-user
+       IdentityFile C:/Users/JE_GEBRUIKER/.ssh/safegate.pem
+
+   Host safegate-app
+       HostName APP_PRIVATE_IP
+       User ec2-user
+       IdentityFile C:/Users/JE_GEBRUIKER/.ssh/safegate.pem
+       ProxyJump safegate-bastion
+   ```
+
+   Sla het bestand op als `config` zonder `.txt`-extensie. Gebruik voor elke server het bijbehorende sleutelbestand als de sleutels verschillen.
+4. Verbind vanaf PowerShell op je eigen computer:
+
+   ```powershell
+   ssh safegate-app
+   ```
+
+   Vergelijk bij de eerste verbinding de getoonde vingerafdrukken van beide hosts met de vingerafdrukken die je via een vertrouwd kanaal kreeg voordat je ze accepteert. De privésleutel blijft op je eigen computer. Voor alleen de bastion gebruik je `ssh safegate-bastion`.
+
+Bij `Could not resolve hostname` controleer je de alias en of het bestand echt `~/.ssh/config` heet. Bij een timeout controleer je de adressen en toegestane netwerktoegang; bij `Permission denied (publickey)` controleer je de gebruikersnaam, sleutel en bestandsrechten. Als een hostsleutel onverwacht verandert, verbreek de verbinding en controleer de oorzaak via een vertrouwd kanaal.
+
+Voor afbraak moet de uitvoerder eerst bevestigen welke account en state actief zijn, bepalen welke fictieve data en sleutels bewaard moeten worden en `AWS_PROFILE=safegate-lab terraform plan -destroy -var-file=local.tfvars` beoordelen. Na een expliciete opdracht kan `AWS_PROFILE=safegate-lab terraform destroy -var-file=local.tfvars` worden uitgevoerd en bevestigd. Dit verwijdert de door deze state beheerde infrastructuur en de rootschijven met hun data. Controleer daarna in AWS ook of NAT-gateway, Elastic IP, instances en opslag daadwerkelijk weg zijn en of andere betaalde resources achterblijven; verwijder geen ongerelateerde resources. Bewaar de state veilig. Afbraak is eenmaal uitgevoerd; heropbouw na afbraak, automatische herconfiguratie en restore zijn nog niet getest.
 
 ## Alleen-lezen labtest
 

@@ -1,6 +1,6 @@
 # Terraform in AWS Academy Learner Lab
 
-Dit document verzamelt de voorlopige bevindingen en open vragen voor Safegate. Het is een onderzoeksnotitie: de beoogde AWS-infrastructuur is nog niet uitgerold. De afzonderlijke alleen-lezen verbindingstest staat in [de Terraform-handleiding](../terraform/README.md).
+Dit document verzamelt voorlopige bevindingen en open vragen voor Safegate. De AWS-labinfrastructuur is eenmaal uitgerold en op 16 december 2026 afgebroken. De actuele status en de afzonderlijke alleen-lezen verbindingstest staan in [de Terraform-handleiding](../terraform/README.md).
 
 Voor dit project gebruiken we het [AWS Academy Learner Lab via de cursusomgeving](https://awsacademy.instructure.com/courses/193767/modules/items/19181616) als sandbox. Deze link kan een cursusaanmelding vereisen. `us-east-1` (Noord-Virginia) is de gekozen hoofdregio; volgens het team is ook `us-east-2` beschikbaar. Controleer de toegestane regio en het beschikbare budget in de eigen labsessie vóór gebruik.
 

@@ -19,7 +19,7 @@ Werk per test de concrete stappen en acceptatiecriteria uit zodra de technische 
 
 ## Netwerkpad en TLS na uitrol
 
-Deze controles zijn gepland en nog niet uitgevoerd. Noteer de gebruikte testlocaties, datum en resultaten; gebruik alleen fictieve gegevens.
+Deze controles zijn gepland en zijn nog niet volledig uitgevoerd. SSH naar de appserver via de bastion is eenmaal gelukt; de overige voorwaarden en negatieve toegangstests zijn daarmee niet bewezen. Noteer bij volgende controles de gebruikte testlocaties, datum en resultaten; gebruik alleen fictieve gegevens.
 
 - Controleer vanaf een extern netwerk dat HTTPS via de gekozen DNS-naam werkt, het certificaat vertrouwd is en overeenkomt met de naam, en dat HTTP naar HTTPS verwijst. Controleer ook dat HTTP-01-vernieuwing werkt en Nginx het vernieuwde certificaat na reload aanbiedt.
 - Controleer via de publieke HTTPS-route de website en `/health`; de bestaande healthcheck bewijst niet dat de database bereikbaar is. Controleer ook redirects, sessiecookies en links op de HTTPS-verbinding.
@@ -41,4 +41,4 @@ Leg per controle bronlocatie en publiek bronadres, doel, tijdstip, resultaat en 
 | Test via HTTPS de applicatie en `/health`, redirects, cookies en gespoofte forwarded-headers. | De app werkt via de proxy, genereert HTTPS-links en veilige cookies, en accepteert clientinformatie uitsluitend van de vertrouwde proxy. `/health` is geen bewijs van databasebereikbaarheid. |
 | Controleer routes en probeer vanaf de appserver een externe HTTPS-verbinding en installatie van een fictief testpakket of image. | Uitgaand verkeer volgt de NAT-gateway; de appserver heeft geen publiek IP en is niet rechtstreeks van internet bereikbaar. Leg ontbrekende afhankelijkheden en benodigde regels vast. |
 
-Deze criteria zijn ontwerpdoelen, geen testresultaten. Test ook na expliciete opdracht de volledige afbraak en heropbouw, controleer resterende betaalde resources en verifieer of fictieve data en sleutels volgens de gekozen procedure kunnen worden hersteld.
+Deze criteria zijn ontwerpdoelen. De tijdelijke Terraform-voorbeeldinstelling staat SSH vanaf alle IPv4-adressen toe; de negatieve SSH-brontest hierboven geldt pas nadat de toegang is beperkt. Terraform meldde op 16 december 2026 een geslaagde afbraak van 16 resources; de uitvoerder controleerde daarna in AWS dat de omgeving leeg was. Test ook na expliciete opdracht de heropbouw en verifieer of fictieve data en sleutels volgens de gekozen procedure kunnen worden hersteld.
