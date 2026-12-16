@@ -30,10 +30,21 @@ run "private_network_and_access" {
   }
 }
 
-run "reject_open_ssh" {
+run "temporary_open_ssh" {
   command = plan
   variables {
     admin_ipv4_cidrs = ["0.0.0.0/0"]
+  }
+  assert {
+    condition     = contains(one([for rule in aws_security_group.bastion.ingress : rule if rule.from_port == 22]).cidr_blocks, "0.0.0.0/0")
+    error_message = "De tijdelijke labinstelling moet SSH vanaf IPv4 toestaan."
+  }
+}
+
+run "reject_other_ranges" {
+  command = plan
+  variables {
+    admin_ipv4_cidrs = ["203.0.113.0/24"]
   }
   expect_failures = [var.admin_ipv4_cidrs]
 }

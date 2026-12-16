@@ -36,10 +36,10 @@ variable "key_pair_name" {
 
 variable "admin_ipv4_cidrs" {
   type        = list(string)
-  description = "Publieke beheeradressen als afzonderlijke IPv4 /32-CIDR's."
+  description = "Publieke beheeradressen als IPv4 /32-CIDR's, of tijdelijk 0.0.0.0/0 voor het lab."
   validation {
-    condition     = length(var.admin_ipv4_cidrs) > 0 && alltrue([for cidr in var.admin_ipv4_cidrs : can(cidrnetmask(cidr)) && can(regex("/32$", cidr))])
-    error_message = "Geef minimaal één geldig IPv4-adres met /32 op."
+    condition     = length(var.admin_ipv4_cidrs) > 0 && alltrue([for cidr in var.admin_ipv4_cidrs : can(cidrnetmask(cidr)) && (can(regex("/32$", cidr)) || cidr == "0.0.0.0/0")])
+    error_message = "Geef geldige IPv4-adressen met /32 op, of tijdelijk 0.0.0.0/0."
   }
 }
 
