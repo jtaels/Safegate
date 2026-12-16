@@ -1,0 +1,90 @@
+---
+# Tijdelijke HTTP-demonstratie; geen TLS en geen Safegate-applicatie.
+- name: Start een tijdelijke webpagina op de appserver
+  hosts: app
+  become: true
+  gather_facts: false
+  vars:
+    demo_private_ip: 10.42.2.10
+  tasks:
+    - name: Controleer of de testcontainer bestaat
+      ansible.builtin.command: docker inspect safegate-http-demo-app
+      register: app_demo_container
+      changed_when: false
+      failed_when: app_demo_container.rc not in [0, 1]
+
+    - name: Start de Nginx-testpagina op de private interface
+      ansible.builtin.command:
+        argv:
+          - docker
+          - run
+          - -d
+          - --name
+          - safegate-http-demo-app
+          - --restart
+          - unless-stopped
+          - -p
+          - '{{ demo_private_ip }}:8080:80'
+          - nginx:alpine
+      when: app_demo_container.rc == 1
+
+    - name: Zorg dat de testcontainer draait
+      ansible.builtin.command: docker start safegate-http-demo-app
+      when: app_demo_container.rc == 0 and not (app_demo_container.stdout | from_json | first).State.Running
+
+- name: Start de tijdelijke HTTP-proxy op de bastion
+  hosts: bastion
+  become: true
+  gather_facts: false
+  vars:
+    demo_private_ip: 10.42.2.10
+  tasks:
+    - name: Maak de map voor de proxyconfiguratie
+      ansible.builtin.file:
+        path: /etc/safegate-http-demo
+        state: directory
+        mode: '0755'
+
+    - name: Schrijf de HTTP-proxyconfiguratie
+      ansible.builtin.copy:
+        dest: /etc/safegate-http-demo/default.conf
+        mode: '0644'
+        content: |
+          server {
+              listen 80;
+              location / {
+                  proxy_pass http://{{ demo_private_ip }}:8080;
+              }
+          }
+      register: demo_proxy_config
+
+    - name: Controleer of de proxycontainer bestaat
+      ansible.builtin.command: docker inspect safegate-http-demo-proxy
+      register: proxy_demo_container
+      changed_when: false
+      failed_when: proxy_demo_container.rc not in [0, 1]
+
+    - name: Start de publieke HTTP-proxy
+      ansible.builtin.command:
+        argv:
+          - docker
+          - run
+          - -d
+          - --name
+          - safegate-http-demo-proxy
+          - --restart
+          - unless-stopped
+          - -p
+          - '80:80'
+          - -v
+          - /etc/safegate-http-demo:/etc/nginx/conf.d:ro
+          - nginx:alpine
+      when: proxy_demo_container.rc == 1
+
+    - name: Zorg dat de proxycontainer draait
+      ansible.builtin.command: docker start safegate-http-demo-proxy
+      when: proxy_demo_container.rc == 0 and not (proxy_demo_container.stdout | from_json | first).State.Running
+
+    - name: Herlaad gewijzigde proxyconfiguratie
+      ansible.builtin.command: docker exec safegate-http-demo-proxy nginx -s reload
+      when: demo_proxy_config.changed and proxy_demo_container.rc == 0
