@@ -52,6 +52,24 @@ Werk per test de concrete stappen en acceptatiecriteria uit zodra de technische 
 
 **Status:** nog niet uitgevoerd. Noteer bij uitvoering de datum, testomgeving, het werkelijke resultaat en eventuele afwijkingen zonder secrets vast te leggen.
 
+### Test 3 — Lege en ongeldige invoer
+
+**Doel:** controleer dat de applicatie lege en ongeldige invoer weigert zonder toegang te verlenen.
+
+**Beginsituatie:** de Safegate-demo is bereikbaar met de fictieve referentielijst en bijbehorende HMAC-sleutel. Gebruik uitsluitend fictieve gegevens.
+
+**Stappen:**
+
+1. Open de aanmeldpagina en kies een beschikbare terminal.
+2. Laat het nummerveld leeg en probeer het formulier te verzenden. Noteer of de browser of de applicatie de invoer tegenhoudt.
+3. Voer een ongeldige waarde in, bijvoorbeeld `abc`, en probeer opnieuw te verzenden.
+4. Controleer telkens dat een validatiemelding verschijnt of dat de invoer wordt tegengehouden, en dat het scherm voor afvalsoort en geschat gewicht niet verschijnt.
+5. Open de aanmeldpagina opnieuw en controleer dat de applicatie beschikbaar blijft.
+
+**Verwacht resultaat:** lege en ongeldige invoer wordt geweigerd, er wordt geen toegang verleend en de applicatie blijft bereikbaar. Dit scenario controleert de zichtbare invoerafhandeling; controle van servervalidatie bij een rechtstreeks verzoek is een afzonderlijke test.
+
+**Status:** nog niet uitgevoerd. Noteer per invoer de datum, testomgeving, het werkelijke resultaat en afwijkingen zonder secrets vast te leggen.
+
 ## Netwerkpad en TLS na uitrol
 
 Deze controles zijn gepland en nog niet uitgevoerd. Noteer de gebruikte testlocaties, datum en resultaten; gebruik alleen fictieve gegevens.
