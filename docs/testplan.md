@@ -17,6 +17,25 @@ Dit plan beschrijft wat het team na implementatie moet verifiëren. Gebruik uits
 
 Werk per test de concrete stappen en acceptatiecriteria uit zodra de technische keuzes vastliggen.
 
+## Toegangscontrole met fictieve gegevens
+
+### Test 1 — Bekend fictief nummer
+
+**Doel:** controleer dat een bezoeker met een opgenomen fictief nummer toegang krijgt.
+
+**Beginsituatie:** de Safegate-demo is bereikbaar; de database is geïnitialiseerd en bevat de vaste demo-inwoner. De applicatie gebruikt dezelfde HMAC-sleutel als waarmee de referentielijst is opgebouwd. Gebruik uitsluitend fictieve gegevens; zie de [app-handleiding](../app/README.md) voor de installatie en testgegevens.
+
+**Stappen:**
+
+1. Open de aanmeldpagina van Safegate.
+2. Kies een beschikbare terminal.
+3. Voer het fictieve nummer `99.99.99-001.92` in en verzend het formulier.
+4. Controleer of het scherm voor afvalsoort en geschat gewicht verschijnt.
+
+**Verwacht resultaat:** het nummer wordt herkend en de bezoeker krijgt toegang tot de volgende stap. De slagboomopening is een simulatie.
+
+**Status:** nog niet uitgevoerd. Noteer bij uitvoering de datum, testomgeving, het werkelijke resultaat en eventuele afwijkingen, zonder sleutels of andere secrets vast te leggen.
+
 ## Netwerkpad en TLS na uitrol
 
 Deze controles zijn gepland en nog niet uitgevoerd. Noteer de gebruikte testlocaties, datum en resultaten; gebruik alleen fictieve gegevens.
