@@ -1,0 +1,8 @@
+[Unit]
+Description=Renew Safegate TLS certificate
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/safegate-proxy/renew-cert.sh
