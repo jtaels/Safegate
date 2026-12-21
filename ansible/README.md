@@ -22,7 +22,7 @@ De Python-waarschuwing over automatische detectie verhindert de uitvoering niet.
 
 ## AWS en verdere inrichting
 
-Dit playbook is lokaal getest op Ubuntu 24.04. Op 16 december 2026 is het aangepaste playbook op de heropgebouwde AWS-appserver met Amazon Linux 2023 op x86_64 uitgevoerd via SSH ProxyJump; een tweede run gaf `changed=0` en `failed=0`. Docker en Compose antwoordden op hun versiecommando's. Een tijdelijke Nginx-container gaf lokaal op de appserver de standaardpagina via HTTP terug en is daarna verwijderd. De publieke proxy, TLS en applicatie zijn niet getest of uitgerold. `docker` was beschikbaar via DNF; `docker-compose` en `docker-compose-plugin` waren niet beschikbaar in de ingeschakelde pakketbronnen. De appserver heeft uitgaande HTTPS-toegang tot GitHub en de release-download nodig. Back-ups en monitoring zijn nog niet ingericht; zie [de architectuur](../docs/architectuur.md).
+Dit playbook is lokaal getest op Ubuntu 24.04. Op 16 december 2026 is het aangepaste playbook op de heropgebouwde AWS-appserver met Amazon Linux 2023 op x86_64 uitgevoerd via SSH ProxyJump; een tweede run gaf `changed=0` en `failed=0`. Docker en Compose antwoordden op hun versiecommando's. Op 21 december is de app afzonderlijk en handmatig uitgerold; zie de [uitrolhandleiding](../deploy/aws/README.md). `docker` was beschikbaar via DNF; `docker-compose` en `docker-compose-plugin` waren niet beschikbaar in de ingeschakelde pakketbronnen. De appserver heeft uitgaande HTTPS-toegang tot GitHub en de release-download nodig. Back-ups en monitoring zijn nog niet ingericht; zie [de architectuur](../docs/architectuur.md).
 
 Voorbereiding op de beheercomputer:
 
