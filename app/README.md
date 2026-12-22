@@ -25,6 +25,10 @@ De seeder maakt 1.000 fictieve inwoners van de verzonnen gemeente **9999 Fictieg
 
 De seeder kan opnieuw worden uitgevoerd: de vaste demo-inwoner wordt bijgewerkt en bestaande gegenereerde inwoners worden behouden. Eventuele andere inwoners worden niet verwijderd, dus een bestaande database kan meer dan 1.000 inwoners bevatten. Gebruik de seeder uitsluitend voor fictieve demo-omgevingen. Faker is een ontwikkelafhankelijkheid en moet geïnstalleerd zijn om te seeden.
 
+## Automatische applicatietests
+
+De workflow `.github/workflows/app-tests.yml` bouwt de bestaande app-Dockerfile en voert de Laravel-tests uit bij pushes, pull requests en handmatige start. De testcontainer gebruikt geen netwerk en de tests gebruiken SQLite in het geheugen. Een geslaagde run controleert de applicatietests, niet een AWS-deployment of de werking van MySQL. Een beheerder kan de controle `Laravel-tests` na een eerste run als verplichte statuscheck voor `main` instellen.
+
 ## Medewerkerpaneel
 
 Op `/medewerker` staan recente registraties en open meldingen, met de gekozen terminal en slagboom. Bij onbekende of ongeldig ingevoerde nummers maakt de demo een melding zonder het nummer op te slaan; de identiteit van die bezoeker is dan onbekend. Een medewerker moet de pagina vernieuwen om nieuwe meldingen te zien; er wordt niemand automatisch gealarmeerd. Een melding kan worden afgehandeld in het paneel. Gebruik hiervoor een apart apparaat of browserprofiel, niet de onbeheerde terminal.
