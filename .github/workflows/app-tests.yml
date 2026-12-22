@@ -1,0 +1,26 @@
+name: Applicatietests
+
+on:
+  pull_request:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  app-tests:
+    name: Laravel-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Repository ophalen
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Testimage bouwen
+        run: docker build -t safegate-app-test -f app/Dockerfile app
+
+      - name: Applicatietests uitvoeren
+        run: docker run --rm --network none safegate-app-test php artisan test --do-not-cache-result
